@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # 1. Kontainer Aplikasi Laravel (PHP 8.2)
+  # 1. Kontainer Aplikasi Laravel (PHP 8.2)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: schoolpay-app
+    container_name: schoolpay_app
+    restart: unless-stopped
+    tty: true
+    working_dir: /var/www
+    command: php-fpm
+    ports:
+      - "9000:9000" # <-- TAMBAHKAN BARIS INI!
+    volumes:
+      - ./:/var/www
+    networks:
+      - schoolpay-network
+      
+  # 2. Kontainer Web Server (Nginx)
+  webserver:
+    image: nginx:alpine
+    container_name: schoolpay_webserver
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    volumes:
+      - ./:/var/www
+      - ./docker-config/nginx:/etc/nginx/conf.d
+    networks:
+      - schoolpay-network
+
+  # 3. Kontainer Database (MySQL)
+  db:
+    image: mysql:8.0
+    container_name: schoolpay_db
+    restart: unless-stopped
+    ports:
+      - "3303:3306"
+    environment:
+      MYSQL_DATABASE: school_pay
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_PASSWORD: root
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks:
+      - schoolpay-network
+
+  # 4. Kontainer phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: schoolpay_phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8093:80"
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+    networks:
+      - schoolpay-network
+
+networks:
+  schoolpay-network:
+    driver: bridge
+
+volumes:
+  dbdata:
+    driver: local
